@@ -5,9 +5,9 @@ import pygame as pg
 STEPS_PER_SECOND = 5
 TIMESTEP = 1 / STEPS_PER_SECOND
 
-WIDTH = 128
-HEIGHT = 96
-CELL_SIZE = 8
+WIDTH = 64
+HEIGHT = 48
+CELL_SIZE = 16
 
 def main() -> None:
     pg.init()
@@ -36,15 +36,11 @@ def main() -> None:
             for x in range(WIDTH):
                 offset = x*CELL_SIZE, y*CELL_SIZE
 
-                # d = grid.divergence(x, y)
-                # col = (0,0,0) if d == 0 else (0, 0, min(int(255*d/db[0]), 255)) if d > 0 else (0, min(int(255*d/db[1]), 255), 0)
-                # pg.draw.rect(win, col, [*offset, CELL_SIZE, CELL_SIZE])
-
                 d = grid.pressure[y][x]
                 col = (0,0,0) if d == 0 else (0, 0, min(int(255*d/pb[0]), 255)) if d > 0 else (0, min(int(255*d/pb[1]), 255), 0)
                 pg.draw.rect(win, col, [*offset, CELL_SIZE, CELL_SIZE])
 
-                if grid.solid_cells[y][x]:
+                if grid.cell_props[y][x]:
                     pg.draw.rect(win, (255,0,0), [*offset, CELL_SIZE, CELL_SIZE])
 
         pg.display.update()

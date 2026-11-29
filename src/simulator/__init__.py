@@ -7,6 +7,8 @@ __all__ = [
     'Grid',
 ]
 
+SOLID_CELL  = 0b0000_0001
+LEFT_ALWAYS = 0b0000_0010
 
 class Grid:
     FLUID_DENSITY = 1.0
@@ -19,21 +21,20 @@ class Grid:
 
         self.v_x = [[random.uniform(-1, 1) for _ in range(width + 1)] for _ in range(height)]
         self.v_y = [[random.uniform(-1, 1) for _ in range(width)] for _ in range(height + 1)]
-
         self.pressure = [[0.0 for _ in range(width)] for _ in range(height)]
+        self.cell_props = [[0 for _ in range(width)] for _ in range(height)]
 
-        self.solid_cells = [[0 for _ in range(width)] for _ in range(height)]
         for x in range(width):
-            self.solid_cells[0][x] = 1
-            self.solid_cells[height-1][x] = 1
+            self.cell_props[0][x]          = SOLID_CELL | LEFT_ALWAYS
+            self.cell_props[height - 1][x] = SOLID_CELL
         for y in range(height):
-            self.solid_cells[y][0] = 1
-            self.solid_cells[y][width-1] = 1
+            self.cell_props[y][0]         = SOLID_CELL | LEFT_ALWAYS
+            self.cell_props[y][width - 1] = SOLID_CELL
 
-        self.solid_cells[10][10] = 1
-        self.solid_cells[10][11] = 1
-        self.solid_cells[11][10] = 1
-        self.solid_cells[11][11] = 1
+        self.cell_props[10][10] = 1
+        self.cell_props[10][11] = 1
+        self.cell_props[11][10] = 1
+        self.cell_props[11][11] = 1
 
         for j in range(height+1):
             for i in range(width):
@@ -42,8 +43,8 @@ class Grid:
             for i in range(width+1):
                 self.v_x[j][i] = 1.0
 
-    def is_solid(self, x: int, y: int) -> int:
-        return self.solid_cells[clampi(0, y, self.height-1)][clampi(0, x, self.width-1)]
+    def is_type(self, x: int, y: int, typ: int) -> int:
+        return self.cell_props[clampi(0, y, self.height - 1)][clampi(0, x, self.width - 1)] & typ == 1
 
     def divergence(self, x: int, y: int) -> float:
         vt = self.v_y[y+0][x]
@@ -71,13 +72,13 @@ class Grid:
         return 0.0 if out_of_bounds else self.pressure[y][x]
 
     def solve_cell_pressure(self, x: int, y: int) -> None:
-        ft = 0.0 if self.is_solid(x, y-1) else 1.0
-        fb = 0.0 if self.is_solid(x, y+1) else 1.0
-        fl = 0.0 if self.is_solid(x-1, y) else 1.0
-        fr = 0.0 if self.is_solid(x+1, y) else 1.0
+        ft = 0.0 if self.is_type(x, y-1, SOLID_CELL) else 1.0
+        fb = 0.0 if self.is_type(x, y+1, SOLID_CELL) else 1.0
+        fl = 0.0 if self.is_type(x-1, y, SOLID_CELL) else 1.0
+        fr = 0.0 if self.is_type(x+1, y, SOLID_CELL) else 1.0
         flow_edges = ft + fb + fl + fr
 
-        if self.is_solid(x, y) or flow_edges == 0.0:
+        if self.is_type(x, y, SOLID_CELL) or flow_edges == 0.0:
             self.pressure[y][x] = 0.0
             return
 
@@ -115,7 +116,10 @@ class Grid:
         k = self.timestep / (Grid.FLUID_DENSITY * self.cell_size)
         for y in range(len(self.v_x)):
             for x in range(len(self.v_x[y])):
-                if self.is_solid(x, y) or self.is_solid(x-1, 0):
+                if self.is_type(x-1, y, LEFT_ALWAYS):
+                    self.v_x[y][x] = 1.0
+
+                if self.is_type(x, y, SOLID_CELL) or self.is_type(x-1, 0, SOLID_CELL):
                     self.v_x[y][x] = 0.0
                     continue
 
@@ -125,7 +129,7 @@ class Grid:
 
         for y in range(len(self.v_y)):
             for x in range(len(self.v_y[y])):
-                if self.is_solid(x, y) or self.is_solid(x, y - 1):
+                if self.is_type(x, y, SOLID_CELL) or self.is_type(x, y - 1, SOLID_CELL):
                     self.v_y[y][x] = 0.0
                     continue
 
