@@ -2,12 +2,28 @@ from simulator import *
 
 import pygame as pg
 
-STEPS_PER_SECOND = 60
+import math
+
+STEPS_PER_SECOND = 5
 TIMESTEP = 1 / STEPS_PER_SECOND
 
 WIDTH = 64
 HEIGHT = 48
 CELL_SIZE = 16
+
+def handle_mouse_click(grid: Grid, mouse_dict: dict) -> None:
+    mx, my = mouse_dict['pos']
+
+    gx = math.floor(mx / CELL_SIZE)
+    gy = math.floor(my / CELL_SIZE)
+
+    vel = grid.velocity_at_grid_pt(gx, gy)
+    props = grid.cell_props[gy][gx]
+
+    is_solid       = props & SOLID_CELL
+    # is_always_left = props & LEFT_ALWAYS
+
+    print(f"({gx}, {gy}) :: <{vel[0]:.4f}, {vel[1]:.4f}> {'SOLID' if is_solid else ''}")
 
 def main() -> None:
     pg.init()
@@ -24,8 +40,12 @@ def main() -> None:
     while run:
         _ = clock.tick(STEPS_PER_SECOND) / 1000
         for e in pg.event.get():
-            if e.type == pg.QUIT:
-                run = False
+            match e.type:
+                case pg.QUIT:
+                    run = False
+                case pg.MOUSEBUTTONDOWN:
+                    handle_mouse_click(grid, e.dict)
+
 
         if True:
             grid.solve_pressure()
@@ -35,11 +55,15 @@ def main() -> None:
             for x in range(WIDTH):
                 offset = x*CELL_SIZE, y*CELL_SIZE
 
-                d = grid.pressure[y][x]
-                col = (0,0,0) if d == 0 else (0, 0, min(int(255*d/pb[0]), 255)) if d > 0 else (0, min(int(255*d/pb[1]), 255), 0)
+                # d = grid.pressure[y][x]
+                # col = (0,0,0) if d == 0 else (0, 0, min(int(255*d/pb[0]), 255)) if d > 0 else (0, min(int(255*d/pb[1]), 255), 0)
+
+                d = grid.velocity_at_grid_pt(x, y)
+                col = (0,0,0) if d == 0.0 else (0,min(abs(int(255*d[0])), 255), min(abs(int(255*d[1])), 255))
+
                 pg.draw.rect(win, col, [*offset, CELL_SIZE, CELL_SIZE])
 
-                if grid.cell_props[y][x]:
+                if grid.cell_props[y][x] & 0x1:
                     pg.draw.rect(win, (255,0,0), [*offset, CELL_SIZE, CELL_SIZE])
 
         pg.display.update()

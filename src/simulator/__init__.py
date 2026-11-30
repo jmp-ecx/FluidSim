@@ -5,6 +5,7 @@ from simulator.math import *
 
 __all__ = [
     'Grid',
+    'SOLID_CELL', 'LEFT_ALWAYS'
 ]
 
 SOLID_CELL  = 0b0000_0001
@@ -25,26 +26,48 @@ class Grid:
         self.cell_props = [[0 for _ in range(width)] for _ in range(height)]
 
         for x in range(width):
-            self.cell_props[0][x]          = SOLID_CELL | LEFT_ALWAYS
-            self.cell_props[height - 1][x] = SOLID_CELL
+            self.cell_props[0][x]          |= SOLID_CELL
+            self.cell_props[height - 1][x] |= SOLID_CELL
         for y in range(height):
-            self.cell_props[y][0]         = SOLID_CELL | LEFT_ALWAYS
-            self.cell_props[y][width - 1] = SOLID_CELL
+            self.cell_props[y][0]         |= SOLID_CELL | LEFT_ALWAYS
+            self.cell_props[y][1]         |= LEFT_ALWAYS
+            self.cell_props[y][width - 2] |= LEFT_ALWAYS
+            self.cell_props[y][width - 1] |= SOLID_CELL | LEFT_ALWAYS
 
-        self.cell_props[10][10] = 1
-        self.cell_props[10][11] = 1
-        self.cell_props[11][10] = 1
-        self.cell_props[11][11] = 1
+        for j in range(height-18):
+            for i in range(3):
+                self.cell_props[j+10][i+10] |= SOLID_CELL
 
         for j in range(height+1):
             for i in range(width):
                 self.v_y[j][i] = 0.0
         for j in range(height):
             for i in range(width+1):
-                self.v_x[j][i] = 1.0
+                self.v_x[j][i] = 0.0
 
     def is_type(self, x: int, y: int, typ: int) -> int:
-        return self.cell_props[clampi(0, y, self.height - 1)][clampi(0, x, self.width - 1)] & typ == 1
+        """  Checks if the cell at (x, y) is of the type provided.
+
+        :param x: X-coord of the cell
+        :param y: Y-coord of the cell
+        :param typ: The type of cell to check if we are.
+        :return:
+        """
+        return bool(self.cell_props[clampi(0, y, self.height - 1)][clampi(0, x, self.width - 1)] & typ)
+
+    def velocity_at_grid_pt(self, x: int, y: int) -> tuple[float,float]:
+        # Find the x velocity at point P by averaging the edges
+        # Do the same for the y velocity
+        # The resulting vector is the velocity at the center of the cell.
+        # +--V--+
+        # |     |
+        # >  P  >
+        # |     |
+        # +--^--+
+
+        x_vel_avg = (self.v_x[y][x] + self.v_x[y][x+1]) / 2.0
+        y_vel_avg = (self.v_y[y][x] + self.v_y[y+1][x]) / 2.0
+        return x_vel_avg, y_vel_avg
 
     def divergence(self, x: int, y: int) -> float:
         vt = self.v_y[y+0][x]
@@ -76,6 +99,11 @@ class Grid:
         fb = 0.0 if self.is_type(x, y+1, SOLID_CELL) else 1.0
         fl = 0.0 if self.is_type(x-1, y, SOLID_CELL) else 1.0
         fr = 0.0 if self.is_type(x+1, y, SOLID_CELL) else 1.0
+        fl = 1.0 if (fl or self.is_type(x-1, y, LEFT_ALWAYS)) else 0.0
+        fr = 1.0 if (fr or self.is_type(x+1, y, LEFT_ALWAYS)) else 0.0
+
+        # TODO - figure out how to work with FLOW_LEFT
+
         flow_edges = ft + fb + fl + fr
 
         if self.is_type(x, y, SOLID_CELL) or flow_edges == 0.0:
@@ -116,10 +144,13 @@ class Grid:
         k = self.timestep / (Grid.FLUID_DENSITY * self.cell_size)
         for y in range(len(self.v_x)):
             for x in range(len(self.v_x[y])):
-                if self.is_type(x-1, y, LEFT_ALWAYS):
+                if (self.is_type(x,   y, LEFT_ALWAYS)
+                 or self.is_type(x-1, y, LEFT_ALWAYS)):
                     self.v_x[y][x] = 1.0
+                    continue
 
-                if self.is_type(x, y, SOLID_CELL) or self.is_type(x-1, 0, SOLID_CELL):
+                if (self.is_type(x, y, SOLID_CELL)
+                 or self.is_type(x-1, y, SOLID_CELL)):
                     self.v_x[y][x] = 0.0
                     continue
 
