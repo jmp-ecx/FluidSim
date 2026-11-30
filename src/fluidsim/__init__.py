@@ -2,7 +2,7 @@ from simulator import *
 
 import pygame as pg
 
-STEPS_PER_SECOND = 5
+STEPS_PER_SECOND = 60
 TIMESTEP = 1 / STEPS_PER_SECOND
 
 WIDTH = 64
@@ -18,9 +18,8 @@ def main() -> None:
 
     grid = Grid(WIDTH, HEIGHT, CELL_SIZE, TIMESTEP)
 
-    db, pb = (-4.0, 4.0), (48.0, -48.0)
+    db, pb = (4.0, -4.0), (48.0, -48.0)
 
-    has = False
     run = True
     while run:
         _ = clock.tick(STEPS_PER_SECOND) / 1000
