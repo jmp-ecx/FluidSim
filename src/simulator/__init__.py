@@ -90,8 +90,6 @@ class Grid:
         fl = 1.0 if (fl or self.is_type(x-1, y, LEFT_ALWAYS)) else 0.0
         fr = 1.0 if (fr or self.is_type(x+1, y, LEFT_ALWAYS)) else 0.0
 
-        # TODO - figure out how to work with FLOW_LEFT
-
         flow_edges = ft + fb + fl + fr
 
         if self.is_type(x, y, SOLID_CELL) or flow_edges == 0.0:
