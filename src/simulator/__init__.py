@@ -20,8 +20,9 @@ class Grid:
         self.cell_size = cell_size
         self.timestep = timestep
 
-        self.v_x = [[random.uniform(-1, 1) for _ in range(width + 1)] for _ in range(height)]
-        self.v_y = [[random.uniform(-1, 1) for _ in range(width)] for _ in range(height + 1)]
+        self.v_x = [[0.0 for _ in range(width + 1)] for _ in range(height)]
+        self.v_y = [[0.0 for _ in range(width)] for _ in range(height + 1)]
+
         self.pressure = [[0.0 for _ in range(width)] for _ in range(height)]
         self.cell_props = [[0 for _ in range(width)] for _ in range(height)]
 
@@ -29,19 +30,8 @@ class Grid:
             self.cell_props[0][x]          |= SOLID_CELL
             self.cell_props[height - 1][x] |= SOLID_CELL
         for y in range(height):
-            self.cell_props[y][0]         |= SOLID_CELL | LEFT_ALWAYS
-            self.cell_props[y][width - 1] |= SOLID_CELL | LEFT_ALWAYS
-
-        for j in range(height-18):
-            for i in range(3):
-                self.cell_props[j+10][i+10] |= SOLID_CELL
-
-        for j in range(height+1):
-            for i in range(width):
-                self.v_y[j][i] = 0.0
-        for j in range(height):
-            for i in range(width+1):
-                self.v_x[j][i] = 0.0
+            self.cell_props[y][0]         |= SOLID_CELL
+            self.cell_props[y][width - 1] |= SOLID_CELL
 
     def is_type(self, x: int, y: int, typ: int) -> int:
         """  Checks if the cell at (x, y) is of the type provided.

@@ -4,7 +4,7 @@ import pygame as pg
 
 import math
 
-STEPS_PER_SECOND = 60
+STEPS_PER_SECOND = 180
 TIMESTEP = 1 / STEPS_PER_SECOND
 
 WIDTH = 64
@@ -33,6 +33,16 @@ def main() -> None:
     clock = pg.time.Clock()
 
     grid = Grid(WIDTH, HEIGHT, CELL_SIZE, TIMESTEP)
+
+    step_start = HEIGHT // 2
+    step_width = 20
+    for j in range(HEIGHT // 2):
+        for i in range(step_width):
+            grid.cell_props[step_start + j][i] |= SOLID_CELL
+    grid.cell_props[step_start-1][0] |= LEFT_ALWAYS
+    grid.cell_props[step_start-2][0] |= LEFT_ALWAYS
+    for j in range(HEIGHT):
+        grid.cell_props[j][WIDTH-1] |= LEFT_ALWAYS
 
     db, pb = (4.0, -4.0), (48.0, -48.0)
 
