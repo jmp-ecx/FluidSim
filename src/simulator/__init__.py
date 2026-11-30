@@ -30,8 +30,6 @@ class Grid:
             self.cell_props[height - 1][x] |= SOLID_CELL
         for y in range(height):
             self.cell_props[y][0]         |= SOLID_CELL | LEFT_ALWAYS
-            self.cell_props[y][1]         |= LEFT_ALWAYS
-            self.cell_props[y][width - 2] |= LEFT_ALWAYS
             self.cell_props[y][width - 1] |= SOLID_CELL | LEFT_ALWAYS
 
         for j in range(height-18):

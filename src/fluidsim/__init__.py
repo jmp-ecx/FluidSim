@@ -4,7 +4,7 @@ import pygame as pg
 
 import math
 
-STEPS_PER_SECOND = 5
+STEPS_PER_SECOND = 60
 TIMESTEP = 1 / STEPS_PER_SECOND
 
 WIDTH = 64
@@ -45,7 +45,10 @@ def main() -> None:
                     run = False
                 case pg.MOUSEBUTTONDOWN:
                     handle_mouse_click(grid, e.dict)
-
+                case pg.KEYDOWN:
+                    k = e.dict['key']
+                    if k == pg.K_ESCAPE:
+                        run = False
 
         if True:
             grid.solve_pressure()
@@ -56,10 +59,13 @@ def main() -> None:
                 offset = x*CELL_SIZE, y*CELL_SIZE
 
                 # d = grid.pressure[y][x]
-                # col = (0,0,0) if d == 0 else (0, 0, min(int(255*d/pb[0]), 255)) if d > 0 else (0, min(int(255*d/pb[1]), 255), 0)
+                # col = ((0,0,0)
+                #     if d == 0 else (0, 0, min(int(255*d/pb[0]), 255))
+                #     if d  > 0 else (0, min(int(255*d/pb[1]), 255), 0))
 
                 d = grid.velocity_at_grid_pt(x, y)
-                col = (0,0,0) if d == 0.0 else (0,min(abs(int(255*d[0])), 255), min(abs(int(255*d[1])), 255))
+                col = ((0,0,0) if d == 0.0 else
+                       (0,min(abs(int(255*d[0])), 255), min(abs(int(255*d[1])), 255)))
 
                 pg.draw.rect(win, col, [*offset, CELL_SIZE, CELL_SIZE])
 
